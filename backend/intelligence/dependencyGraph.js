@@ -103,7 +103,9 @@ export class DependencyGraph {
       const signatures = [];
 
       for (const node of dep.nodes) {
-        if (node.type === "interface") {
+        if ("arrowSignature" in node) {
+          if (node.arrowSignature) signatures.push(node.arrowSignature);
+        } else if (node.type === "interface") {
           // Keep entire interface definition as it defines contracts
           signatures.push(node.code.trim());
         } else if (node.type === "class") {

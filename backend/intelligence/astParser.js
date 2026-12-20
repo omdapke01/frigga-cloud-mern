@@ -175,6 +175,24 @@ function analyzeCodeSignatures(code, language) {
   return signatures;
 }
 
+// The binding lives on the declaration, outside the arrow's source range.
+// Do not borrow a name from an ancestor when walking a nested callback.
+function arrowBinding(node) {
+  const parent = node.parent;
+  if (parent?.type !== "variable_declarator" || parent.childForFieldName("value")?.id !== node.id) return null;
+  const binding = parent.childForFieldName("name");
+  if (binding?.type !== "identifier") return null;
+  const params = node.childForFieldName("parameters")?.text;
+  const single = node.childForFieldName("parameter")?.text;
+  if (!params && !single) return null;
+  const generics = node.childForFieldName("type_parameters")?.text || "";
+  const result = node.childForFieldName("return_type")?.text || "";
+  return {
+    name: binding.text,
+    signature: binding.text + generics + (params || "(" + single + ")") + result
+  };
+}
+
 export async function parseFileAST(filePath, content = "", runtime = null) {
   const language = resolveLanguageName(filePath, runtime);
   if (!language) {
@@ -226,6 +244,7 @@ export async function parseFileAST(filePath, content = "", runtime = null) {
       let symbolPath = "";
 
       const declaredName = node.childForFieldName ? node.childForFieldName("name")?.text : null;
+      const arrow = name === "arrow.def" ? arrowBinding(node) : null;
 
       if (name === "class.def" || name === "struct.def") {
         nodeType = "class";
@@ -240,7 +259,10 @@ export async function parseFileAST(filePath, content = "", runtime = null) {
         nodeType = "method";
         const methodName = declaredName || (node.childForFieldName ? node.childForFieldName("name")?.text : "method");
         symbolPath = currentClassName ? `${currentClassName}.${methodName || "method"}` : (methodName || "method");
-      } else if (name === "func.def" || name === "arrow.def") {
+      } else if (name === "arrow.def") {
+        nodeType = "function";
+        symbolPath = arrow?.name || "anonymousFunction";
+      } else if (name === "func.def") {
         nodeType = "function";
         const funcName = declaredName || "anonymousFunction";
         symbolPath = currentClassName ? `${currentClassName}.${funcName}` : (funcName || `func_L${node.startPosition.row + 1}`);
@@ -256,6 +278,8 @@ export async function parseFileAST(filePath, content = "", runtime = null) {
 
         nodes.push({
           symbolPath,
+          // Keep full code for style analysis, but omit unbound arrows from dependency summaries.
+          ...(name === "arrow.def" && { arrowSignature: arrow?.signature ?? null }),
           type: nodeType,
           language,
           filePath,

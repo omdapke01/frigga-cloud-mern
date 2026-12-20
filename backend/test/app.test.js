@@ -94,6 +94,48 @@ test("preview matches the actual prompt, ignores unrelated code and invalidates 
   assert.deepEqual(next.dependencies.map(d => d.filePath), ["cart.js"]);
 });
 
+for (const [label, source, expected] of [
+  ["standard declaration", "export function tax(price) { return price * 0.18; }", "function tax(price)"],
+  ["expression arrow", "export const tax = (price) => price * 0.18;", "tax(price)"],
+  ["block arrow", "export const tax = price => { return price * 0.18; };", "tax(price)"],
+  ["nested callback", "export const total = (items) => items.map(x => x.price);", "total(items)"],
+  ["typed arrow", "export const cost = (qty: number, rate: number): number => qty * rate;", "cost(qty: number, rate: number): number"]
+]) {
+  test("dependency summary for " + label, async () => {
+    const path = label === "typed arrow" ? "cost.ts" : "cost.js";
+    const entries = [
+      { type: "file", path: "index.js", content: "import './" + path + "';" },
+      { type: "file", path, content: source }
+    ];
+    const { dependencies } = await createAnalyzer()({ entries }, "index.js");
+    assert.equal(dependencies[0].signaturesSummary, expected);
+  });
+}
+
+test("the saved arrow signature reaches both preview and chat without its body", async () => {
+  const { id } = await request("POST", "/projects", { name: "Arrow example", sample: true }, 201);
+  const route = "/projects/" + id;
+  await request("PATCH", route, { revision: 0, action: "save", path: "tax.js",
+    content: "export const tax = (price) => price * 0.18;" });
+  const body = { path: "checkout.js", revision: 1 };
+  const preview = await request("POST", route + "/context", body);
+  const tax = preview.dependencies.find(item => item.filePath === "tax.js");
+  assert.equal(tax.signaturesSummary, "tax(price)");
+  await request("POST", route + "/chat", { ...body, message: "Explain the price" });
+  // The instructions mention this tag inline. Only the data block has standalone delimiters.
+  const section = prompt.match(/^<dependency_signatures>\n([\s\S]*?)^<\/dependency_signatures>$/m)?.[1];
+  assert.ok(section?.includes(tax.signaturesSummary));
+  assert.doesNotMatch(section, /0\.18|=>/);
+});
+
+test("Style DNA keeps the bound arrow source while the graph uses its signature", async () => {
+  const arrow = "({ price }: Cart) => price * 0.18";
+  const parsed = await astWorkerPool.parseFile("tax.ts", "export const tax = " + arrow + ";");
+  const tax = parsed.nodes.find(node => node.symbolPath === "tax");
+  assert.equal(tax.code, arrow);
+  assert.equal(tax.arrowSignature, "tax({ price }: Cart)");
+});
+
 test("cycles stop at the active file, sensitive files are blocked", async () => {
   const project = { entries: [
     { path: "a.js", content: "import './b.js';", type: "file" },
