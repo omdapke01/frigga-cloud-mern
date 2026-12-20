@@ -1,0 +1,83 @@
+body { background: #0d111a; color: #e3eaf5; font-size: 14px; --ide-sidebar: 220 32% 11%; --ide-tab: 222 31% 12%; --ide-tab-active: 222 32% 16%; --ide-border: 218 25% 21%; --muted-foreground: 217 18% 65%; }
+button { cursor: pointer; }
+button:disabled { opacity: .58; cursor: default; }
+button:focus-visible { outline: 2px solid #81beff; outline-offset: -2px; }
+.workspace { height: 100dvh; display: flex; flex-direction: column; }
+header, footer, .row, .brand, .toolbar, .insights nav, .insights h3, .source, .primary, .toolbar button { display: flex; align-items: center; gap: 9px; }
+header, footer { padding: 0 17px; background: #121824; flex: none; }
+header { height: 56px; border-bottom: 1px solid #273144; }
+header button { padding: 8px; color: #acbbd4; border-radius: 6px; }
+header button:hover, .toolbar button:hover:enabled { background: #273144; color: white; }
+.brand { font-size: 18px; font-weight: 700; letter-spacing: -.6px; margin-right: 12px; }
+.brand svg, .empty svg { color: #69ddcb; }
+.title { flex: 1; text-align: center; font-weight: 500; color: #bbc9db; }
+.title, .toolbar span, .source b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+footer { border-top: 1px solid #263044; color: #8fa6c3; font-size: 12px; height: 28px; overflow: hidden; }
+footer span, .toolbar span { margin-right: auto; }
+footer span { margin-left: auto; margin-right: 0; }
+.panes, .work { min-height: 0; flex: 1; display: flex; position: relative; }
+.work { flex-direction: column; min-width: 0; }
+.editor { flex: 1; min-height: 0; overflow: hidden; }
+.explorer { width: clamp(210px, 19vw, 280px); overflow-wrap: anywhere; }
+.right { width: clamp(310px, 27vw, 415px); }
+.insights { display: flex; flex-direction: column; height: 100%; border-left: 1px solid #283348; background: #111723; }
+.insights nav { gap: 0; border-bottom: 1px solid #283348; }
+.insights nav button { flex: auto; display: flex; align-items: center; gap: 7px; justify-content: center; color: #9eabc3; font-size: 13px; height: 42px; border-bottom: 2px solid transparent; }
+.insights nav .selected { border-color: #65dbcb; color: #79e8d8; background: #12262d; }
+.scroll { padding: 20px; overflow: auto; flex: 1; overflow-wrap: anywhere; }
+.row { justify-content: space-between; }
+.insights h3 { font-weight: 600; font-size: 14px; }
+.insights p, .gate p, .empty p { color: #a0b0c7; font-size: 13px; line-height: 1.65; margin: 12px 0; }
+.tree { margin: 18px 0; }
+.source, .dep { border: 1px solid #334059; background: #182133; border-radius: 9px; font-size: 13px; padding: 12px; }
+.source { color: #a9cffc; }
+.source small { margin-left: auto; }
+.insights small { color: #aabbd3; font-size: 11px; }
+.dep { text-align: left; margin: 16px 0 0 17px; width: calc(100% - 17px); position: relative; display: block; background: #151e2c; }
+.dep:before { content: ""; position: absolute; top: -17px; left: -12px; width: 12px; height: 39px; border: solid #485979; border-width: 0 0 1px 1px; border-radius: 0 0 0 5px; }
+.dep.hop2 { margin-left: 34px; width: calc(100% - 34px); }
+.dep:hover { border-color: #65dbcb; }
+.dep strong { font-weight: 600; }
+.dep span { font-size: 11px; color: #9eaeca; }
+.dep code { display: block; white-space: pre-wrap; color: #7ce2c5; font-size: 12px; margin-top: 7px; }
+.dna { margin-top: 22px; padding-top: 18px; border-top: 1px solid #2b3547; }
+.dna svg, .insights nav button:last-child svg { color: #bd9aff; }
+.dna dl { margin-top: 14px; }
+.dna dl div { display: flex; justify-content: space-between; font-size: 12px; margin: 9px 0; gap: 8px; }
+.dna dt { color: #9caec8; }
+.dna dd { text-transform: capitalize; text-align: right; }
+.toolbar { min-height: 42px; padding: 0 15px; border-bottom: 1px solid #232d3d; font-size: 12px; color: #a8bbd6; }
+.toolbar button, .chip { padding: 5px 9px; border-radius: 6px; border: 1px solid #344158; }
+.primary, .danger { background: #73e1cc; color: #0c2428; padding: 9px 14px; font-size: 13px; font-weight: 650; border-radius: 7px; justify-content: center; }
+.danger { background: #fb8787; }
+.primary:hover:enabled { background: #9cf3e0; }
+.empty, .gate { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; padding: 20px; }
+.empty { text-align: center; max-width: 450px; margin: auto; }
+.empty h1, .gate h1 { font-size: 24px; font-weight: 600; letter-spacing: -.6px; }
+.gate { background: radial-gradient(ellipse at 20% 10%, #173238, transparent 56%), radial-gradient(ellipse at 90% 90%, #242045, transparent 50%); }
+.gate form, dialog { background: #131b29; border: 1px solid #344158; border-radius: 16px; padding: 30px; width: min(100%, 390px); color: #e3eaf5; box-shadow: 0 25px 60px #0003; }
+.gate .brand { margin-bottom: 28px; }
+.gate label { display: block; font-size: 13px; margin: 18px 0; }
+.gate input, dialog input, .composer textarea { display: block; width: 100%; border: 1px solid #344158; border-radius: 7px; background: #0d111a; padding: 11px; margin-top: 6px; font-size: 14px; }
+.gate button { width: 100%; }
+.switch { margin-top: 17px; color: #a5c8ee; font-size: 13px; }
+dialog { margin: auto; overflow-wrap: anywhere; }
+dialog::backdrop { background: #030711aa; }
+dialog h2 { font-size: 18px; margin-bottom: 15px; }
+dialog .row { margin-top: 20px; }
+.notice, .insights .notice, .gate .notice { color: #ffd494; background: #312621; padding: 9px 14px; font-size: 13px; margin: 0; text-align: left; }
+.composer { padding: 14px; border-top: 1px solid #334059; }
+.composer button { margin: 8px 0 0 auto; }
+.chip { font-size: 12px; margin: 4px 5px 4px 0; color: #9dc7fa; }
+article { margin: 14px 0; padding: 14px; border: 1px solid #344158; border-radius: 9px; }
+article button, article pre { margin-top: 10px; }
+article pre { white-space: pre-wrap; font-size: 13px; color: #cddbf0; }
+@media (max-width: 999px) {
+  .explorer { position: absolute; inset: 0 auto 0 0; z-index: 4; width: min(285px, 88vw); }
+}
+@media (max-width: 759px) {
+  .right { position: absolute; inset: 0 0 0 auto; width: min(380px, 95vw); z-index: 4; }
+  header { padding: 0 7px; gap: 2px; }
+  .title { font-size: 11px; }
+  .brand { font-size: 15px; margin-right: 3px; }
+}

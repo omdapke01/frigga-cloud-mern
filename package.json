@@ -1,0 +1,23 @@
+{
+  "name": "ninjaclaw-frigga",
+  "private": true,
+  "engines": {
+    "node": ">=22.14"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "test:browser": "node scripts/browser.mjs",
+    "dev": "concurrently -k \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "start": "npm start -w backend",
+    "build": "npm run typecheck -w frontend && npm run build -w frontend",
+    "test": "npm test -w backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "mongodb-memory-server-core": "^10.2.0",
+    "playwright-core": "^1.56.0"
+  }
+}

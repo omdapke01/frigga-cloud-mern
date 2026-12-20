@@ -1,0 +1,73 @@
+import { chromium } from "playwright-core";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import assert from "node:assert/strict";
+import { MongoClient } from "mongodb";
+import { startLocalMongo } from "../backend/localMongo.js";
+import { createApp } from "../backend/app.js";
+import { astWorkerPool } from "../backend/intelligence/astWorkerPool.js";
+
+let browser, server, database, mongo;
+try {
+  mongo = await startLocalMongo();
+  database = await MongoClient.connect(mongo.getUri());
+  // Deterministic provider response. This test never sends code to Gemini.
+  const app = await createApp(database.db("browser"), randomUUID(), async () =>
+    "Use the requested currency prefix.\n<<<<<<< SEARCH\n  return total(subtotal).toFixed(2);\n=======\n  return '$' + total(subtotal).toFixed(2);\n>>>>>>> REPLACE");
+  server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || "chrome", headless: true });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 880 } });
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  page.on("pageerror", err => { errors.push(err.message); console.error(err.message); });
+  page.on("console", event => { if (event.type() === "error") console.error(event.text().slice(0,200)); });
+  const button = name => page.getByRole("button", { name, exact: true });
+  await page.goto("http://127.0.0.1:" + server.address().port);
+  await page.locator('[name="email"]').fill("developer@example.com");
+  await page.locator('[name="password"]').fill(randomUUID());
+  await button("Create account").click();
+  await button("Open sample project").click();
+  await page.getByText("function tax(price)", { exact: true }).waitFor();
+  await page.locator(".view-lines").getByText(/subtotal/).first().waitFor();
+  await page.mouse.move(1, 1);
+  if (process.argv.includes("--screenshots")) await page.screenshot({ path: "docs/context.png" });
+  await button("AI Chat").click();
+  await page.locator("textarea[placeholder]").fill("Add a dollar sign to the total.");
+  await button("Send").click();
+  await button("Review diff").click();
+  await page.locator(".monaco-diff-editor").waitFor();
+  await button("Reject").click();
+  await page.getByText("Revision 0").waitFor();
+  await button("Review diff").click();
+  await page.locator(".monaco-diff-editor .line-insert").first().waitFor();
+  if (process.argv.includes("--screenshots")) await page.screenshot({ path: "docs/review.png" });
+  await button("Accept & save").click();
+  await page.getByText("Revision 1").waitFor();
+  await page.reload();
+  await page.locator(".view-lines").getByText(/\$/).first().waitFor();
+  await page.locator(".hop1").click();
+  await page.locator(".view-lines").getByText(/tax\(price\)/).first().waitFor();
+  await page.locator(".monaco-editor").first().click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.insertText("export function total(price) { return price; }");
+  await button("Save").click();
+  await page.getByText("Revision 2").waitFor();
+  await page.locator(".explorer").getByText("checkout.js", { exact: true }).click();
+  await page.getByText("1 related").waitFor();
+  assert.equal(await page.locator(".hop2").count(), 0);
+  await page.getByTitle("New folder").click();
+  await page.getByLabel("Name", { exact: true }).fill("src");
+  await button("Confirm").click();
+  await page.getByText("Revision 3").waitFor();
+  await page.reload();
+  await page.locator(".explorer").getByText("src", { exact: true }).waitFor();
+  assert.deepEqual(errors, []);
+  console.log("Passed: register, sample, dependency preview, chat, review, save, reload, edit, reindex and folder creation.");
+} finally {
+  await browser?.close();
+  server?.close();
+  await database?.close();
+  await mongo?.stop();
+  await astWorkerPool.terminate();
+}
