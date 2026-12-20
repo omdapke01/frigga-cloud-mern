@@ -1,4 +1,8 @@
-# NinjaClaw | Context Preview
+# NinjaClaw — Context Preview
+
+**Om Dapke** · Frigga Cloud Software Developer Intern submission
+
+[Submission PDF](docs/NinjaClaw-Om-Dapke.pdf) · [Screenshot demo](#try-context-preview) · [Code0 evidence](docs/code0/README.md) · [Run locally](#run-locally)
 
 NinjaClaw is a browser IDE for small coding projects. Open a file and see which local functions the AI assistant can reference before you ask for an edit. Review the proposed change in Monaco and decide whether to save it.
 
@@ -6,9 +10,17 @@ This edition adapts [my original NinjaClaw project](https://github.com/omdapke01
 
 ![Monaco showing checkout.js with a direct import from cart.js and an indirect import from tax.js](docs/context.png)
 
+## Features and technology
+
+- **Private projects.** Register or sign in, create files and folders, and save edits to MongoDB. The API checks project ownership and rejects stale revisions.
+- **Code intelligence.** Inspect a saved file's direct and indirect imports, jump to a dependency and see the project's coding patterns in Style DNA.
+- **AI editing.** Ask Gemini about the active file, review a proposed patch in Monaco and accept or reject it. The editor and preview work without an API key.
+
+The MERN stack consists of **MongoDB, Express.js, React and Node.js**. The client uses TypeScript, Vite, Tailwind CSS and Monaco. The backend uses the MongoDB Node.js driver, JWT, bcrypt and Tree-sitter WebAssembly parsers in worker threads.
+
 ## Run locally
 
-Use Node.js 22.14+ and npm. Run these commands from the repository root.
+Use Git, Node.js 22.14+ and npm. From the folder where you want the project, run the following commands.
 
 ```sh
 git clone https://github.com/omdapke01/frigga-cloud-mern.git
@@ -24,6 +36,8 @@ By default, the backend launches a real MongoDB process on loopback using `mongo
 To run the built client and API together, stop the dev servers, run `npm run build` followed by `npm start`, and open [port 4000](http://127.0.0.1:4000). Vite bundles Monaco locally, so the editor does not depend on a CDN.
 
 ## Try Context Preview
+
+[Open the editor screenshot](docs/context.png) · [See the corrected arrow signature](docs/code0/preview-after.png) · [View a diff review](docs/review.png)
 
 1. Create an account and select **Open sample project**.
 2. Open `checkout.js`. The preview shows `total(price)` from `cart.js` and `tax(price)` from `tax.js`. The unrelated `unused.js` stays out of the dependency list.
@@ -73,6 +87,8 @@ Each question sends the request, saved active file, selected dependency signatur
 
 ## Verification
 
+The submission passed **15 backend tests**, the TypeScript check, the production build and the Chrome workflow. A separate live Gemini check on the checkout sample returned both imported function names and a patch that applied and saved in an isolated database.
+
 ```sh
 npm test
 npm run build
@@ -88,6 +104,18 @@ The last command requires a built frontend and an installed Chrome browser. Set 
 - Chat reviews one file at a time. The IDE does not execute submitted code or guarantee that a proposed patch compiles.
 - This edition omits the terminal, execution services, shared workspaces, Redis queues and cloud snapshot storage.
 
-## Development tools
+## How I used Code0
 
-OpenAI Codex assisted with adapting the original project, implementing Context Preview and writing and running tests. No Code0 development sessions have been recorded for this edition yet.
+I used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) with Copilot on the original NinjaClaw workspace. I focused on a bug that changed the context shown to developers when they rewrote a function as an arrow. The checks below were run separately in this submission repository.
+
+| Task | What I used Code0 for | Independent check and outcome |
+| --- | --- | --- |
+| [Trace an exported arrow](docs/code0/03-trace.png) | I asked Code0 to follow a declaration from the parser to the preview and chat. Its code search located the parser and dependency files. | Comparing the Tree-sitter nodes showed that the variable declaration owns the name. The arrow itself has no name field. |
+| [Design regression cases](docs/code0/04-tests.png) | I asked Code0's Test Writer to review coverage for ordinary functions, arrow bodies and nested callbacks. | The first expanded run reproduced five failures. The final tests cover both arrow forms, a nested callback, TypeScript and the existing declaration format. |
+| [Scope the fix](docs/code0/02-scope.png) | I asked for a small change that kept the source available to Style DNA while separating it from the signature. | A browser check confirmed that the preview changed from `(price) => price * 0.18` to `tax(price)`. A separate test checks the dependency section of the AI prompt. |
+
+The useful distinction was between **a function's signature and an example of its implementation**. A check against the whole prompt would also inspect Style DNA examples. The final test isolates the dependency section instead.
+
+[Development log, four Code0 screenshots and before/after evidence](docs/code0/README.md)
+
+OpenAI Codex assisted with the MERN adaptation, Context Preview, the parser patch, tests and documentation. Code0 provided investigation and test-planning assistance. The screenshots record the prompts and tool activity in the original workspace.
